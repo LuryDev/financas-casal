@@ -1,0 +1,55 @@
+# Contas a Dois
+
+Sistema web de finanças só para o casal (Luiz e Manuela), feito para o celular primeiro e que também funciona bem no computador.
+
+## O que tem
+
+- **Início**: saldo do casal, resumo do mês, gastos por categoria com limite, pendências e metas.
+- **Lançamentos**: despesas e receitas com categoria, conta, quem pagou e como dividir (meio a meio, só de quem pagou, só da outra pessoa ou outra %).
+- **Acerto**: quem deve a quem pela divisão, com registro de acertos. Também as **retiradas do caixa do casal**: o que foi retirado, para quê, quanto precisa voltar e as devoluções (total ou parcial) que abatem o valor.
+- **Metas**: metas em conjunto com progresso e aportes.
+- **Mais**: contas e cartões, categorias com limite mensal, trocar senha e sair.
+
+Não tem gestão individual: tudo é do casal. Acertos e devoluções são só registro (sem cobrança nem PIX).
+
+## Como funciona por dentro
+
+- Site estático (HTML, CSS e JavaScript puro), sem etapa de build. Roda direto na Vercel.
+- Banco, login e permissões no **Supabase**. A segurança está na RLS (`supabase/schema.sql`): cada pessoa só enxerga os dados do próprio casal.
+- Login por nome (Luiz ou Manuela) e senha. Por trás o app usa os e-mails internos `luiz@casal.app` e `manuela@casal.app` (sem envio de e-mail).
+
+## Colocar no ar (passo a passo manual)
+
+1. Crie um projeto no [Supabase](https://supabase.com).
+2. No **SQL Editor**, rode `supabase/schema.sql`.
+3. Abra `supabase/seed.template.sql`, troque `__SENHA_LUIZ__` e `__SENHA_MANUELA__` pelas senhas reais e rode no SQL Editor. **Não salve as senhas no arquivo nem envie para o Git.**
+4. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public* para `js/config.js` (`SUPABASE_URL` e `SUPABASE_ANON_KEY`). A chave anon pode ficar no código; nunca use a `service_role` aqui.
+5. Em **Authentication → Sign In / Providers**, desligue *Allow new users to sign up* (só os dois entram).
+6. Envie o projeto para o GitHub e importe na [Vercel](https://vercel.com) (Framework: *Other*, sem comando de build).
+
+## Segurança: faça logo no primeiro acesso
+
+- Troque as senhas em **Mais → Trocar senha**. Senhas curtas e óbvias são fáceis de adivinhar e o site é público na internet. Use pelo menos 8 caracteres com letras e números.
+- Deixe desligado o cadastro de novos usuários (passo 5).
+
+## Testes
+
+```bash
+node tests/logic.test.mjs      # regras de divisão, devolução, saldo, metas
+python3 tests/ui_smoke.py      # percorre o app num Chrome sem tela, com banco falso
+```
+
+## Estrutura
+
+```
+index.html            página única
+css/estilo.css        visual
+js/logic.js           regras (tudo em centavos)
+js/db.js              Supabase
+js/estado.js          dados em memória + gravação
+js/folhas.js          formulários
+js/views/             telas
+supabase/schema.sql   tabelas e segurança
+supabase/seed.template.sql  casal, contas de login e dados iniciais (modelo)
+vercel.json           cabeçalhos de segurança
+```

@@ -1,0 +1,11 @@
+node_modules/
+.vercel/
+.env
+.env.*
+*.local
+seed.sql
+seed.real.sql
+supabase/.temp/
+__pycache__/
+tests/.cache/
+tests/capturas/
