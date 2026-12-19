@@ -15,7 +15,7 @@ create table if not exists public.membros (
   user_id  uuid primary key references auth.users (id) on delete cascade,
   casal_id uuid not null references public.casais (id) on delete cascade,
   nome     text not null,
-  cor      text not null default '#2C4FA3'
+  cor      text not null default '#6B3FD0'
 );
 create index if not exists membros_casal_idx on public.membros (casal_id);
 
@@ -134,7 +134,7 @@ create table if not exists public.metas (
   nome        text not null,
   valor_alvo  numeric(12,2) not null check (valor_alvo > 0),
   prazo       date,
-  cor         text not null default '#E8B83A',
+  cor         text not null default '#FFC62E',
   criado_em   timestamptz not null default now()
 );
 create index if not exists metas_casal_idx on public.metas (casal_id);

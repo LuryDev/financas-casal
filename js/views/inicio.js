@@ -6,6 +6,7 @@ import {
 import { E, curto, pessoa } from '../estado.js';
 import { avatar, seletorMes, i, irPara } from './comum.js';
 import { folhaNovo } from '../folhas.js';
+import { morcego } from '../bichos.js';
 
 let saldoAnterior = 0;
 
@@ -20,7 +21,9 @@ export function inicio() {
   const valorEl = h('p', { class: 'hero-valor', 'aria-label': `Saldo do casal ${fmtBRL(total)}` }, fmtBRL(saldoAnterior));
   queueMicrotask(() => { contar(valorEl, saldoAnterior, total); saldoAnterior = total; });
 
+  const voo = (classe) => morcego({ cor: '#4A2D88', olho: '#1F1038', classe: `voa ${classe}` });
   const hero = h('section', { class: 'hero', style: i(0) },
+    h('div', { class: 'hero-bichos', 'aria-hidden': 'true', html: voo('h1') + voo('h2') + voo('h3') }),
     h('div', { class: 'hero-topo' },
       h('p', { class: 'hero-rotulo' }, 'Saldo do casal'),
       h('div', { class: 'hero-pessoas' }, E.membros.map((m) => avatar(m, 's')))),

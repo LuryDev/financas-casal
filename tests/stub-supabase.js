@@ -10,8 +10,8 @@ const L = 'u-luiz', M = 'u-manu', C = 'casal-1';
 const db = {
   casais: [{ id: C, nome: 'Luiz e Manuela', criado_em: '2026-12-01T00:00:00Z' }],
   membros: [
-    { user_id: L, casal_id: C, nome: 'Luiz Miguel', cor: '#2C4FA3' },
-    { user_id: M, casal_id: C, nome: 'Manuela de Britto', cor: '#D4742C' },
+    { user_id: L, casal_id: C, nome: 'Luiz Miguel', cor: '#6B3FD0' },
+    { user_id: M, casal_id: C, nome: 'Manuela de Britto', cor: '#E0782A' },
   ],
   contas: [
     { id: 'ct1', casal_id: C, nome: 'Conta conjunta', tipo: 'conta', saldo_inicial: 3000, arquivada: false, criado_em: '2026-12-01T00:00:01Z' },
@@ -19,9 +19,9 @@ const db = {
     { id: 'ct3', casal_id: C, nome: 'Dinheiro', tipo: 'dinheiro', saldo_inicial: 150, arquivada: false, criado_em: '2026-12-01T00:00:03Z' },
   ],
   categorias: [
-    ['cat-mercado', 'Mercado', 'despesa', '#2B7A4B', 600], ['cat-moradia', 'Moradia', 'despesa', '#2C4FA3', null],
-    ['cat-lazer', 'Lazer', 'despesa', '#B8467A', 150], ['cat-rest', 'Restaurantes', 'despesa', '#D4742C', null],
-    ['cat-outros', 'Outros', 'despesa', '#8A8F87', null], ['cat-sal', 'Salário', 'receita', '#2B7A4B', null],
+    ['cat-mercado', 'Mercado', 'despesa', '#2B7A4B', 600], ['cat-moradia', 'Moradia', 'despesa', '#4B2E91', null],
+    ['cat-lazer', 'Lazer', 'despesa', '#C23B7B', 150], ['cat-rest', 'Restaurantes', 'despesa', '#E0782A', null],
+    ['cat-outros', 'Outros', 'despesa', '#857A99', null], ['cat-sal', 'Salário', 'receita', '#2B7A4B', null],
   ].map(([i, nome, tipo, cor, lim], n) => ({ id: i, casal_id: C, nome, tipo, cor, limite_mensal: lim, criado_em: `2026-12-01T00:01:0${n}Z` })),
   lancamentos: [
     { id: 'l1', casal_id: C, tipo: 'receita', valor: 6200, descricao: 'Salário do Luiz', categoria_id: 'cat-sal', conta_id: 'ct1', pessoa_id: L, parte_pagador: 50, data: dia(10), criado_em: '2026-12-02T10:00:00Z' },
@@ -34,7 +34,7 @@ const db = {
   ],
   devolucoes: [{ id: 'd1', casal_id: C, retirada_id: 'r1', conta_id: 'ct1', valor: 100, data: dia(2), criado_em: '2026-12-07T10:00:00Z' }],
   acertos: [], metas: [
-    { id: 'm1', casal_id: C, nome: 'Viagem de fim de ano', valor_alvo: 5000, prazo: '2027-11-30', cor: '#E8B83A', criado_em: '2026-12-08T10:00:00Z' },
+    { id: 'm1', casal_id: C, nome: 'Viagem de fim de ano', valor_alvo: 5000, prazo: '2027-11-30', cor: '#FFC62E', criado_em: '2026-12-08T10:00:00Z' },
   ],
   aportes: [{ id: 'a1', casal_id: C, meta_id: 'm1', pessoa_id: L, valor: 1250, data: dia(4), criado_em: '2026-12-08T11:00:00Z' }],
 };

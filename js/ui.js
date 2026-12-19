@@ -1,6 +1,7 @@
 // Helpers de tela. Todo texto vai por nó de texto (nunca innerHTML), então
 // nada digitado pelo usuário vira código. innerHTML só é usado nos ícones fixos.
 import { fmtBRL, parseMoney } from './logic.js';
+import { morcegoPendurado, raposaDormindo } from './bichos.js';
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 
@@ -166,4 +167,7 @@ export function contar(el, de, para, ms = 900) {
   requestAnimationFrame(passo);
 }
 
-export const vazio = (texto, sub) => h('div', { class: 'vazio' }, h('strong', {}, texto), sub ? h('span', {}, sub) : null);
+// Estado vazio: um bichinho ilustrado + o texto. "raposa" dorme, "morcego" fica pendurado.
+export const vazio = (texto, sub, bicho = 'raposa') => h('div', { class: `vazio vazio-${bicho}` },
+  h('span', { class: 'vazio-arte', 'aria-hidden': 'true', html: bicho === 'morcego' ? morcegoPendurado() : raposaDormindo() }),
+  h('strong', {}, texto), sub ? h('span', {}, sub) : null);

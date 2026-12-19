@@ -42,8 +42,8 @@ begin
    'email', now(), now(), now());
 
   insert into public.membros (user_id, casal_id, nome, cor) values
-    (uid_l, cid, 'Luiz Miguel', '#2C4FA3'),
-    (uid_m, cid, 'Manuela de Britto', '#D4742C');
+    (uid_l, cid, 'Luiz Miguel', '#6B3FD0'),
+    (uid_m, cid, 'Manuela de Britto', '#E0782A');
 
   insert into public.contas (casal_id, nome, tipo) values
     (cid, 'Conta conjunta', 'conta'),
@@ -52,15 +52,15 @@ begin
 
   insert into public.categorias (casal_id, nome, tipo, cor) values
     (cid, 'Mercado',        'despesa', '#2B7A4B'),
-    (cid, 'Moradia',        'despesa', '#2C4FA3'),
-    (cid, 'Contas fixas',   'despesa', '#6B5B95'),
+    (cid, 'Moradia',        'despesa', '#4B2E91'),
+    (cid, 'Contas fixas',   'despesa', '#9A6AD6'),
     (cid, 'Transporte',     'despesa', '#C98A12'),
-    (cid, 'Restaurantes',   'despesa', '#D4742C'),
-    (cid, 'Lazer',          'despesa', '#B8467A'),
+    (cid, 'Restaurantes',   'despesa', '#E0782A'),
+    (cid, 'Lazer',          'despesa', '#C23B7B'),
     (cid, 'Saúde',          'despesa', '#2A8C8C'),
     (cid, 'Casa',           'despesa', '#8A6D4B'),
     (cid, 'Viagem',         'despesa', '#3F8FD2'),
-    (cid, 'Outros',         'despesa', '#8A8F87'),
+    (cid, 'Outros',         'despesa', '#857A99'),
     (cid, 'Salário',        'receita', '#2B7A4B'),
     (cid, 'Extra',          'receita', '#C98A12');
 end $$;

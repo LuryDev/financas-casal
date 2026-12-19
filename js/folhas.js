@@ -288,7 +288,7 @@ export function folhaAcerto() {
 }
 
 // ═════════════ Metas ═════════════
-const CORES_META = ['#E8B83A', '#2B7A4B', '#2C4FA3', '#D4742C', '#2A8C8C', '#B8467A'];
+const CORES_META = ['#FFC62E', '#6B3FD0', '#E0782A', '#2B7A4B', '#2A8C8C', '#C23B7B'];
 
 export function folhaMeta(item = null) {
   const nome = textoCurto(item?.nome, 'Ex.: viagem de fim de ano');
@@ -414,7 +414,7 @@ export function folhaNovaCategoria() {
   const salvar = botaoSalvar('Criar categoria', () => comBotao(salvar, async () => {
     const n = nome.value.trim();
     if (!n) invalido('Dê um nome para a categoria.');
-    const cores = ['#2B7A4B', '#2C4FA3', '#C98A12', '#D4742C', '#B8467A', '#2A8C8C', '#8A6D4B', '#3F8FD2'];
+    const cores = ['#2B7A4B', '#4B2E91', '#C98A12', '#E0782A', '#C23B7B', '#2A8C8C', '#8A6D4B', '#3F8FD2'];
     await gravar('categorias', { nome: n, tipo: tipo.valor(), cor: cores[E.categorias.length % cores.length] });
     aviso('Categoria criada');
     f.fechar();

@@ -44,11 +44,18 @@ node tests/logic.test.mjs      # regras de divisão, devolução, saldo, metas
 python3 tests/ui_smoke.py      # percorre o app num Chrome sem tela, com banco falso
 ```
 
+## Visual
+
+Roxo-noite e amarelo, com morcegos e raposas desenhados à mão em SVG (`js/bichos.js`, nada de pacote de ilustrações).
+Luiz é o morcego (roxo `#6B3FD0`) e Manuela é a raposa (laranja `#E0782A`): aparecem nos avatares, no saldo e nos acertos.
+Para mudar cores, edite as variáveis no começo de `css/estilo.css`; as cores das pessoas ficam em `js/config.js` e na tabela `membros`.
+
 ## Estrutura
 
 ```
 index.html            página única
-css/estilo.css        visual
+css/estilo.css        visual (paleta nas variáveis do topo)
+js/bichos.js          morcegos e raposas em SVG
 js/logic.js           regras (tudo em centavos)
 js/db.js              Supabase
 js/estado.js          dados em memória + gravação

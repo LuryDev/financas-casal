@@ -9,6 +9,9 @@ import { metas } from './views/metas.js';
 import { mais } from './views/mais.js';
 import { folhaNovo, folhaMeta } from './folhas.js';
 import { avatar } from './views/comum.js';
+import { bicho, cenaNoite, marca, raposaDormindo } from './bichos.js';
+
+const marcaLogo = () => h('span', { class: 'marca-logo', html: marca() });
 
 const ROTAS = {
   inicio:      { rotulo: 'Início',      icone: 'inicio', ver: inicio,      fab: () => folhaNovo('despesa'), fabRotulo: 'Novo lançamento' },
@@ -63,7 +66,8 @@ function telaLogin(raiz) {
       senha.focus();
     }
   } },
-  h('div', { class: 'marca' }, h('span', { class: 'marca-logo' }), 'Contas a Dois'),
+  h('div', { class: 'login-cena', html: cenaNoite() }),
+  h('div', { class: 'marca' }, marcaLogo(), 'Contas a Dois'),
   h('h1', {}, 'Quem está entrando?'),
   h('div', { class: 'login-pessoas', role: 'group', 'aria-label': 'Quem está entrando' }, botoes),
   h('label', { class: 'campo' }, h('span', { class: 'campo-rotulo' }, 'Senha'), h('div', { class: 'senha-wrap' }, senha, olho)),
@@ -73,7 +77,7 @@ function telaLogin(raiz) {
 
 // ═════════════ app ═════════════
 async function abrirApp(raiz, userId) {
-  raiz.replaceChildren(h('div', { class: 'carregando' }, h('span', { class: 'marca-logo' })));
+  raiz.replaceChildren(h('div', { class: 'carregando' }, marcaLogo()));
   try {
     await carregarTudo(userId);
   } catch (e) {
@@ -91,8 +95,8 @@ async function abrirApp(raiz, userId) {
     class: 'nav-item', type: 'button', 'data-rota': k, onclick: () => { location.hash = `#/${k}`; },
   }, icone(ROTAS[k].icone, 22), h('span', {}, ROTAS[k].rotulo)));
   const nav = h('nav', { class: 'nav', 'aria-label': 'Principal' },
-    h('div', { class: 'marca' }, h('span', { class: 'marca-logo' }), 'Contas a Dois'), marcador, itens,
-    h('div', { class: 'nav-rodape mudo pequeno' }, E.casal.nome));
+    h('div', { class: 'marca' }, marcaLogo(), 'Contas a Dois'), marcador, itens,
+    h('div', { class: 'nav-rodape' }, bicho(raposaDormindo(), 'nav-fox'), h('span', { class: 'mudo pequeno' }, E.casal.nome)));
   const fab = h('button', { class: 'fab', type: 'button', onclick: () => ROTAS[rotaAtual()].fab?.() }, icone('plus', 28));
   raiz.replaceChildren(h('div', { class: 'shell' }, vista, nav, fab));
 

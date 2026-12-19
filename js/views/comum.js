@@ -1,9 +1,13 @@
 import { h, icone } from '../ui.js';
 import { E } from '../estado.js';
+import { animalDe, rostoAvatar } from '../bichos.js';
 import { monthLabel, shiftMonth, todayStr, monthKey } from '../logic.js';
 
 export function avatar(m, tam = 'm') {
-  return h('span', { class: `avatar ${tam}`, style: { '--cor': m?.cor ?? '#8A8F87' }, 'aria-hidden': 'true' }, (m?.nome ?? '?').charAt(0));
+  const cor = m?.cor ?? '#857A99';
+  const arte = rostoAvatar(animalDe(m?.nome), cor); // Luiz = morcego, Manuela = raposa
+  return h('span', { class: `avatar ${tam}`, style: { '--cor': cor }, 'aria-hidden': 'true', html: arte },
+    arte ? null : (m?.nome ?? '?').charAt(0));
 }
 
 export function seletorMes() {
