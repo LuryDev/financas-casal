@@ -18,6 +18,11 @@ Não tem gestão individual: tudo é do casal. Acertos e devoluções são só r
 - Banco, login e permissões no **Supabase**. A segurança está na RLS (`supabase/schema.sql`): cada pessoa só enxerga os dados do próprio casal.
 - Login por nome (Luiz ou Manuela) e senha. Por trás o app usa os e-mails internos `luiz@casal.app` e `manuela@casal.app` (sem envio de e-mail).
 
+## Estado atual
+
+- Banco: projeto Supabase `financeiro-casal` (tabelas, RLS e as duas contas já criadas). A URL e a chave anon já estão em `js/config.js`.
+- Falta publicar: enviar para o GitHub (`LuryDev/financas-casal`) e ligar na Vercel.
+
 ## Colocar no ar (passo a passo manual)
 
 1. Crie um projeto no [Supabase](https://supabase.com).
