@@ -161,3 +161,61 @@ export function agruparPorDia(itens) {
   }
   return [...mapa.entries()].map(([data, lista]) => ({ data, lista }));
 }
+
+
+// ───────── cofrinho (CDB que rende uma % do CDI) ─────────
+export function somarDias(dataStr, n) {
+  const [y, m, d] = dataStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Leituras do app do banco, da mais antiga para a mais nova. */
+export function leiturasOrdenadas(leituras) {
+  return [...leituras].sort((a, b) => (a.data === b.data
+    ? String(a.criado_em).localeCompare(String(b.criado_em))
+    : a.data.localeCompare(b.data)));
+}
+export function ultimaLeitura(leituras) {
+  const o = leiturasOrdenadas(leituras);
+  return o[o.length - 1] ?? null;
+}
+
+/**
+ * Estima o cofrinho a partir da última leitura real.
+ * taxas: [{ data: 'AAAA-MM-DD', pct }] com pct = CDI do dia, em % ao dia.
+ * Só entram os dias depois da leitura e antes de hoje (o CDI de hoje sai à noite).
+ * Aproximado: não considera feriados do banco, imposto nem depósitos feitos depois da leitura.
+ */
+export function estimarCofrinho(leitura, taxas, percentualCdi, hoje) {
+  const saldo0 = toCents(leitura.saldo);
+  let fator = 1;
+  for (const t of taxas) if (t.data > leitura.data && t.data < hoje) fator *= 1 + (t.pct / 100) * (percentualCdi / 100);
+  const saldo = Math.round(saldo0 * fator);
+  const ganho = saldo - saldo0;
+  return { saldo, ganho, rendido: toCents(leitura.rendido) + ganho };
+}
+
+/** Plano B quando o Banco Central não responde: CDI anual digitado, só dias úteis (seg–sex). */
+export function taxasPorCdiAnual(cdiAnual, de, ate) {
+  const pct = (Math.pow(1 + cdiAnual / 100, 1 / 252) - 1) * 100;
+  const out = [];
+  for (let d = somarDias(de, 1); d < ate; d = somarDias(d, 1)) {
+    const dow = new Date(`${d}T00:00:00Z`).getUTCDay();
+    if (dow > 0 && dow < 6) out.push({ data: d, pct });
+  }
+  return out;
+}
+
+/** Quanto rendeu no mês, pelas leituras reais. parcial = não há leitura de antes do mês; valor null = ainda não dá para calcular. */
+export function ganhoNoMes(leituras, mes) {
+  const o = leiturasOrdenadas(leituras);
+  const ini = `${mes}-01`;
+  const dentro = o.filter((l) => l.data >= ini && l.data <= `${mes}-31`);
+  if (!dentro.length) return null;
+  const ultimo = dentro[dentro.length - 1];
+  const antes = [...o].reverse().find((l) => l.data < ini);
+  if (antes) return { valor: toCents(ultimo.rendido) - toCents(antes.rendido), parcial: false };
+  // sem leitura de antes do mês: só dá para comparar a primeira e a última leitura do próprio mês
+  if (dentro.length < 2) return { valor: null, parcial: true };
+  return { valor: toCents(ultimo.rendido) - toCents(dentro[0].rendido), parcial: true };
+}

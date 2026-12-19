@@ -7,6 +7,7 @@ import { E, curto, pessoa } from '../estado.js';
 import { avatar, seletorMes, i, irPara } from './comum.js';
 import { folhaNovo } from '../folhas.js';
 import { morcego } from '../bichos.js';
+import { cartaoCofrinho } from '../cofrinho.js';
 
 let saldoAnterior = 0;
 
@@ -30,7 +31,8 @@ export function inicio() {
     valorEl,
     saldos.length
       ? h('ul', { class: 'hero-contas' }, saldos.map(({ c, s }) => h('li', {}, h('span', {}, c.nome), h('b', { class: s < 0 ? 'neg' : '' }, fmtBRL(s)))))
-      : null);
+      : null,
+    cartaoCofrinho());
 
   const nomeAnt = monthLabel(shiftMonth(mes, -1), false);
   const v = variacao(r.despesas, ant.despesas);

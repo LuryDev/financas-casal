@@ -16,12 +16,12 @@ function opcoesContas(incluirId) {
     .map((c) => ({ valor: c.id, rotulo: c.nome }));
 }
 
-function textoCurto(valor, placeholder, max = 80) {
+export function textoCurto(valor, placeholder, max = 80) {
   return h('input', { type: 'text', value: valor ?? '', placeholder, maxlength: String(max), autocomplete: 'off', enterkeyhint: 'done' });
 }
 
 /** Roda a gravação com o botão travado e mostra erro amigável. */
-async function comBotao(btn, fn) {
+export async function comBotao(btn, fn) {
   btn.disabled = true;
   const rotulo = btn.textContent;
   btn.textContent = 'Salvando…';
@@ -33,11 +33,11 @@ async function comBotao(btn, fn) {
   }
 }
 
-const rodape = (...botoes) => h('div', { class: 'acoes' }, ...botoes);
-const botaoSalvar = (texto, onclick) => h('button', { class: 'btn principal', type: 'button', onclick }, texto);
+export const rodape = (...botoes) => h('div', { class: 'acoes' }, ...botoes);
+export const botaoSalvar = (texto, onclick) => h('button', { class: 'btn principal', type: 'button', onclick }, texto);
 
-class Validacao extends Error {}
-function invalido(msg) { aviso(msg, 'erro'); throw new Validacao(msg); }
+export class Validacao extends Error {}
+export function invalido(msg) { aviso(msg, 'erro'); throw new Validacao(msg); }
 
 // ═════════════ Novo lançamento (despesa / receita / retirada) ═════════════
 export function folhaNovo(tipoInicial = 'despesa') {

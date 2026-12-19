@@ -4,6 +4,7 @@ import {
   toCents, fmtBRL, parseMoney, shiftMonth, monthLabel, saldoConta, parteDaOutra,
   saldoDivisao, situacaoRetirada, pendenciasPorPessoa, resumoMes, gastosPorCategoria,
   variacao, progressoMeta, agruparPorDia, dayLabel,
+  estimarCofrinho, taxasPorCdiAnual, ganhoNoMes, ultimaLeitura, somarDias,
 } from '../js/logic.js';
 
 let n = 0;
@@ -154,6 +155,51 @@ t('agrupar por dia ordena do mais novo para o mais antigo', () => {
   const g = agruparPorDia([{ data: '2026-12-01', id: 1 }, { data: '2026-12-03', id: 2 }, { data: '2026-12-03', id: 3 }]);
   assert.deepEqual(g.map((x) => x.data), ['2026-12-03', '2026-12-01']);
   assert.equal(g[0].lista.length, 2);
+});
+
+t('somarDias atravessa mês e ano', () => {
+  assert.equal(somarDias('2026-12-31', 1), '2027-01-01');
+  assert.equal(somarDias('2026-03-01', -1), '2026-02-28');
+});
+
+t('estimar cofrinho: 130% do CDI sobre o saldo da leitura, só dias entre a leitura e hoje', () => {
+  const leitura = { data: '2026-12-14', saldo: 1000, rendido: 10 };
+  const taxas = [
+    { data: '2026-12-14', pct: 0.05 }, // dia da leitura: já está no saldo
+    { data: '2026-12-15', pct: 0.05 }, { data: '2026-12-16', pct: 0.05 },
+    { data: '2026-12-18', pct: 0.05 }, // hoje: ainda não saiu
+  ];
+  const e = estimarCofrinho(leitura, taxas, 130, '2026-12-18');
+  const fator = (1 + 0.0005 * 1.3) ** 2;
+  assert.equal(e.saldo, Math.round(100000 * fator));
+  assert.equal(e.ganho, e.saldo - 100000);
+  assert.equal(e.rendido, 1000 + e.ganho);
+  // leitura de hoje: nada a estimar
+  assert.equal(estimarCofrinho(leitura, taxas, 130, '2026-12-14').ganho, 0);
+});
+
+t('plano B pelo CDI anual pula fim de semana e não conta hoje', () => {
+  // 2026-12-18 é sexta; de 14 (seg) até 18: conta 15, 16, 17
+  const t4 = taxasPorCdiAnual(14.9, '2026-12-14', '2026-12-18');
+  assert.deepEqual(t4.map((x) => x.data), ['2026-12-15', '2026-12-16', '2026-12-17']);
+  const anual = (1 + t4[0].pct / 100) ** 252 - 1;
+  assert.ok(Math.abs(anual - 0.149) < 1e-9);
+  // de sexta 11 até segunda 14: só dias úteis (nenhum entre sáb e dom)
+  assert.deepEqual(taxasPorCdiAnual(14.9, '2026-12-11', '2026-12-14').map((x) => x.data), []);
+});
+
+t('ganho no mês compara com a última leitura de antes do mês', () => {
+  const ls = [
+    { data: '2026-11-28', rendido: 40, criado_em: '1' },
+    { data: '2026-12-05', rendido: 52.5, criado_em: '2' },
+    { data: '2026-12-18', rendido: 61, criado_em: '3' },
+  ];
+  assert.deepEqual(ganhoNoMes(ls, '2026-12'), { valor: 2100, parcial: false });
+  // sem leitura antes do mês: compara dentro do próprio mês e avisa que é parcial
+  assert.deepEqual(ganhoNoMes(ls.slice(1), '2026-12'), { valor: 850, parcial: true });
+  assert.deepEqual(ganhoNoMes(ls.slice(2), '2026-12'), { valor: null, parcial: true });
+  assert.equal(ganhoNoMes(ls, '2027-01'), null);
+  assert.equal(ultimaLeitura(ls).data, '2026-12-18');
 });
 
 console.log(`\n${n} testes passaram`);

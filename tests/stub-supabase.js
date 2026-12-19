@@ -36,6 +36,7 @@ const db = {
   acertos: [], metas: [
     { id: 'm1', casal_id: C, nome: 'Viagem de fim de ano', valor_alvo: 5000, prazo: '2027-11-30', cor: '#FFC62E', criado_em: '2026-12-08T10:00:00Z' },
   ],
+  rendimentos: [], cofrinho_config: [],
   aportes: [{ id: 'a1', casal_id: C, meta_id: 'm1', pessoa_id: L, valor: 1250, data: dia(4), criado_em: '2026-12-08T11:00:00Z' }],
 };
 

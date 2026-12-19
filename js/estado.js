@@ -7,12 +7,12 @@ export const E = {
   casal: null,
   membros: [],
   contas: [], categorias: [], lancamentos: [], retiradas: [],
-  devolucoes: [], acertos: [], metas: [], aportes: [],
+  devolucoes: [], acertos: [], metas: [], aportes: [], rendimentos: [], cofrinho_config: [],
   mes: monthKey(todayStr()),
   aoMudar: () => {},
 };
 
-export const TABELAS = ['contas', 'categorias', 'lancamentos', 'retiradas', 'devolucoes', 'acertos', 'metas', 'aportes'];
+export const TABELAS = ['contas', 'categorias', 'lancamentos', 'retiradas', 'devolucoes', 'acertos', 'metas', 'aportes', 'rendimentos', 'cofrinho_config'];
 
 export const pessoa = (id) => E.membros.find((m) => m.user_id === id);
 export const outra = (id) => E.membros.find((m) => m.user_id !== id);

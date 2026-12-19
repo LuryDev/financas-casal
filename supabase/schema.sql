@@ -152,6 +152,28 @@ create index if not exists aportes_meta_idx   on public.aportes (meta_id);
 create index if not exists aportes_pessoa_idx on public.aportes (pessoa_id);
 create index if not exists aportes_casal_idx  on public.aportes (casal_id);
 
+-- ───────────── Cofrinho (rendimento do CDB do PagBank) ─────────────
+-- Cada linha é uma "leitura" do app do banco: saldo guardado e quanto já rendeu.
+create table if not exists public.rendimentos (
+  id        uuid primary key default gen_random_uuid(),
+  casal_id  uuid not null references public.casais (id) on delete cascade,
+  pessoa_id uuid not null references public.membros (user_id),
+  data      date not null default current_date,
+  saldo     numeric(12,2) not null check (saldo >= 0),
+  rendido   numeric(12,2) not null check (rendido >= 0),
+  criado_em timestamptz not null default now()
+);
+create index if not exists rendimentos_casal_idx  on public.rendimentos (casal_id, data desc);
+create index if not exists rendimentos_pessoa_idx on public.rendimentos (pessoa_id);
+
+create table if not exists public.cofrinho_config (
+  id             uuid primary key default gen_random_uuid(),
+  casal_id       uuid not null unique references public.casais (id) on delete cascade,
+  percentual_cdi numeric(6,2) not null default 130 check (percentual_cdi > 0 and percentual_cdi <= 500),
+  cdi_anual      numeric(6,2) check (cdi_anual > 0 and cdi_anual <= 100),
+  criado_em      timestamptz not null default now()
+);
+
 -- ───────────── Segurança (RLS) ─────────────
 alter table public.casais      enable row level security;
 alter table public.membros     enable row level security;
@@ -163,6 +185,8 @@ alter table public.devolucoes  enable row level security;
 alter table public.acertos     enable row level security;
 alter table public.metas       enable row level security;
 alter table public.aportes     enable row level security;
+alter table public.rendimentos     enable row level security;
+alter table public.cofrinho_config enable row level security;
 
 drop policy if exists casal_ver on public.casais;
 create policy casal_ver on public.casais for select to authenticated
@@ -181,7 +205,7 @@ create policy membros_editar_o_proprio on public.membros for update to authentic
 do $$
 declare t text;
 begin
-  foreach t in array array['contas','categorias','lancamentos','retiradas','devolucoes','acertos','metas','aportes']
+  foreach t in array array['contas','categorias','lancamentos','retiradas','devolucoes','acertos','metas','aportes','rendimentos','cofrinho_config']
   loop
     execute format('drop policy if exists %I on public.%I', t || '_casal', t);
     execute format(
@@ -200,5 +224,6 @@ grant select on public.casais, public.membros to authenticated;
 grant update (nome, cor) on public.membros to authenticated;
 grant select, insert, update, delete on
   public.contas, public.categorias, public.lancamentos, public.retiradas,
-  public.devolucoes, public.acertos, public.metas, public.aportes
+  public.devolucoes, public.acertos, public.metas, public.aportes,
+  public.rendimentos, public.cofrinho_config
   to authenticated;

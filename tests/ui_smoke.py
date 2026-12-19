@@ -4,7 +4,8 @@ Sobe um servidor local, troca o supabase-js por um banco falso em memória
 (tests/stub-supabase.js) e percorre os fluxos principais num Chrome sem tela.
 Rode com:  python3 -I tests/ui_smoke.py   (dentro da pasta do projeto)
 """
-import pathlib, subprocess, sys, time
+import datetime, json, pathlib, re, subprocess, sys, time
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright, expect
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -49,6 +50,18 @@ try:
         pg.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
         pg.route("**/fonts.gstatic.com/**", lambda r: r.abort())
 
+        # serviço do CDI falso: 0,05% ao dia em todo dia útil do intervalo
+        def cdi_falso(rota):
+            q = dict(x.split("=") for x in rota.request.url.split("?")[1].split("&"))
+            d, fim = datetime.date.fromisoformat(q["de"]), datetime.date.fromisoformat(q["ate"])
+            dias = []
+            while d <= fim:
+                if d.weekday() < 5:
+                    dias.append({"data": d.isoformat(), "pct": 0.05})
+                d += datetime.timedelta(days=1)
+            rota.fulfill(body=json.dumps(dias), content_type="application/json")
+        pg.route("**/api/cdi?**", cdi_falso)
+
         # ── login
         pg.goto(BASE + "/")
         expect(pg.get_by_role("heading", name="Quem está entrando?")).to_be_visible()
@@ -69,6 +82,48 @@ try:
         expect(pg.locator(".hero-valor")).to_have_text("R$ 7.057,10")
         passo("saldo do casal calculado: R$ 7.057,10")
         pg.screenshot(path=str(CAP / "02-inicio.png"), full_page=True)
+
+        # ── cofrinho: leitura do app + estimativa pelo CDI
+        hoje = datetime.datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+        leitura_dia = hoje - datetime.timedelta(days=7)
+        pg.get_by_role("button", name="Registrar o rendimento do cofrinho").click()
+        pg.get_by_role("button", name="Registrar a primeira leitura").click()
+        digitar(pg.locator("input.dinheiro").nth(0), "162132")
+        digitar(pg.locator("input.dinheiro").nth(1), "1026")
+        pg.locator("input[type=date]").fill(leitura_dia.isoformat())
+        pg.get_by_role("button", name="Registrar leitura").last.click()
+        expect(pg.get_by_text("Leitura registrada")).to_be_visible()
+        # estimativa esperada: dias úteis depois da leitura e antes de hoje
+        saldo0, fator, d = 162132, 1.0, leitura_dia + datetime.timedelta(days=1)
+        while d < hoje:
+            if d.weekday() < 5:
+                fator *= 1 + 0.0005 * 1.3
+            d += datetime.timedelta(days=1)
+        ganho = round(saldo0 * fator) - saldo0
+        esperado = f"{(1026 + ganho) / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        expect(pg.locator(".hc-valor")).to_have_text("R$ 10,26")
+        expect(pg.locator(".hc-est")).to_contain_text(f"hoje ≈ R$ {esperado}")
+        passo(f"cofrinho: leitura R$ 10,26 e estimativa de hoje R$ {esperado}")
+        expect(pg.get_by_text("Estimativa:")).to_be_visible()
+        expect(pg.get_by_text("Rendeu no total")).to_be_visible()
+        pg.screenshot(path=str(CAP / "02c-cofrinho.png"))
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=str(CAP / "02b-inicio-cofrinho.png"))
+        pg.locator(".hero-cofrinho").click()
+        # segunda leitura (hoje) vira a base: nada a estimar
+        pg.get_by_role("button", name="Registrar leitura").last.click()
+        digitar(pg.locator("input.dinheiro").nth(0), "170000")
+        digitar(pg.locator("input.dinheiro").nth(1), "1400")
+        pg.get_by_role("button", name="Registrar leitura").last.click()
+        expect(pg.get_by_text("Leitura registrada")).to_be_visible()
+        pg.wait_for_timeout(500)
+        expect(pg.locator(".hc-valor")).to_have_text("R$ 14,00")
+        expect(pg.get_by_text("A leitura é de hoje")).to_be_visible()
+        expect(pg.get_by_text("desde a anterior")).to_be_visible()
+        passo("segunda leitura atualiza o quadro e o histórico")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(400)
 
         # ── nova despesa pelo botão +
         pg.get_by_role("button", name="Novo lançamento").click()

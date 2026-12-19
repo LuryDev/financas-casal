@@ -44,6 +44,16 @@ node tests/logic.test.mjs      # regras de divisão, devolução, saldo, metas
 python3 tests/ui_smoke.py      # percorre o app num Chrome sem tela, com banco falso
 ```
 
+## Rendimento do cofrinho (PagBank)
+
+O PagBank não tem uma forma oficial e gratuita de o sistema ler a conta sozinho, então o app funciona assim:
+
+- **Leitura real:** de vez em quando, abra o objetivo do cofrinho no app do PagBank e registre no sistema dois números: o dinheiro guardado e o "rendeu até o momento" (Início → quadro "Cofrinho" no saldo do casal → Registrar leitura).
+- **Estimativa:** entre uma leitura e outra, o sistema estima o rendimento de hoje aplicando 130% do CDI (ajustável em Ajustes) sobre o saldo da última leitura. O CDI diário vem do Banco Central pelo serviço `api/cdi.js` (função da Vercel).
+- A estimativa é aproximada: depósitos novos, feriados e imposto não entram. O número certo é sempre o da leitura.
+- Se o Banco Central não responder, dá para informar o CDI anual em Ajustes e a estimativa continua.
+- Tabelas novas no banco: `rendimentos` (leituras) e `cofrinho_config` (% do CDI e CDI anual). Já estão em `supabase/schema.sql`.
+
 ## Visual
 
 Roxo-noite e amarelo, com morcegos e raposas desenhados à mão em SVG (`js/bichos.js`, nada de pacote de ilustrações).
@@ -56,6 +66,9 @@ Para mudar cores, edite as variáveis no começo de `css/estilo.css`; as cores d
 index.html            página única
 css/estilo.css        visual (paleta nas variáveis do topo)
 js/bichos.js          morcegos e raposas em SVG
+js/cofrinho.js        rendimento do cofrinho (leituras e estimativa)
+js/cdi.js             busca o CDI diário em /api/cdi
+api/cdi.js            função da Vercel que lê o CDI no Banco Central
 js/logic.js           regras (tudo em centavos)
 js/db.js              Supabase
 js/estado.js          dados em memória + gravação
