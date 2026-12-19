@@ -344,6 +344,10 @@ input.dinheiro { font: 700 34px var(--titulo); letter-spacing: -0.02em; min-heig
 .resumo div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 10px; min-width: 0; }
 .resumo dt { font-size: 12.5px; color: var(--mudo); }
 .resumo dd { margin: 0; font: 700 clamp(14px, 4.2vw, 18px) var(--titulo); white-space: nowrap; }
+.marcas { display: flex; flex-direction: column; gap: 8px; }
+.marcar { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; background: var(--cartao); border: 1.5px solid var(--linha); border-radius: 12px; font-weight: 600; }
+.marcar input { width: 22px; height: 22px; accent-color: var(--roxo); flex: none; }
+.marcar:has(input:checked) { border-color: var(--tinta); background: #fff; }
 .resumo.dois { grid-template-columns: 1fr 1fr; }
 .resumo.dois dd { font-size: clamp(15px, 4.6vw, 19px); }
 .resumo .destaque dd { color: var(--neg); }

@@ -181,18 +181,53 @@ export function ultimaLeitura(leituras) {
 }
 
 /**
+ * Contas cujo dinheiro está no cofrinho: as escolhidas em Ajustes; sem escolha, as contas
+ * do tipo "conta" (cartão de crédito e dinheiro vivo ficam de fora).
+ */
+export function contasDoCofrinho(contas, config) {
+  const ativas = contas.filter((c) => !c.arquivada);
+  const ids = config?.contas_ids;
+  return ids?.length ? ativas.filter((c) => ids.includes(c.id)) : ativas.filter((c) => c.tipo === 'conta');
+}
+
+/** Quanto entrou (+) e saiu (−) por dia nessas contas, em centavos: Map('AAAA-MM-DD' → centavos). */
+export function movimentoPorDia(contas, { lancamentos = [], retiradas = [], devolucoes = [] }) {
+  const ids = new Set(contas.map((c) => c.id));
+  const mapa = new Map();
+  const soma = (data, c) => mapa.set(data, (mapa.get(data) ?? 0) + c);
+  for (const l of lancamentos) if (ids.has(l.conta_id)) soma(l.data, l.tipo === 'receita' ? toCents(l.valor) : -toCents(l.valor));
+  for (const r of retiradas) if (ids.has(r.conta_id)) soma(r.data, -toCents(r.valor_retirado));
+  for (const d of devolucoes) if (ids.has(d.conta_id)) soma(d.data, toCents(d.valor));
+  return mapa;
+}
+
+/** Saldo dessas contas hoje, em centavos (o que o sistema acha que tem lá). */
+export function saldoDasContas(contas, dados) {
+  return contas.reduce((t, c) => t + saldoConta(c, dados), 0);
+}
+
+/**
  * Estima o cofrinho a partir da última leitura real.
  * taxas: [{ data: 'AAAA-MM-DD', pct }] com pct = CDI do dia, em % ao dia.
- * Só entram os dias depois da leitura e antes de hoje (o CDI de hoje sai à noite).
- * Aproximado: não considera feriados do banco, imposto nem depósitos feitos depois da leitura.
+ * movimento: Map(dia → centavos) do que entrou/saiu das contas do cofrinho no sistema depois da leitura.
+ * Dia a dia: rende o saldo do dia anterior e só então soma o movimento do dia. O CDI de hoje não entra
+ * (só sai à noite) e o movimento do próprio dia da leitura já está no saldo lido.
+ * Aproximado: não considera feriados do banco nem imposto.
  */
-export function estimarCofrinho(leitura, taxas, percentualCdi, hoje) {
-  const saldo0 = toCents(leitura.saldo);
-  let fator = 1;
-  for (const t of taxas) if (t.data > leitura.data && t.data < hoje) fator *= 1 + (t.pct / 100) * (percentualCdi / 100);
-  const saldo = Math.round(saldo0 * fator);
-  const ganho = saldo - saldo0;
-  return { saldo, ganho, rendido: toCents(leitura.rendido) + ganho };
+export function estimarCofrinho(leitura, taxas, percentualCdi, hoje, movimento = new Map()) {
+  const base = toCents(leitura.saldo);
+  const porDia = new Map(taxas.map((t) => [t.data, t.pct]));
+  let saldo = base;
+  let movimentado = 0;
+  for (let d = somarDias(leitura.data, 1); d <= hoje; d = somarDias(d, 1)) {
+    const pct = d < hoje ? porDia.get(d) : null;
+    if (pct != null && saldo > 0) saldo = Math.round(saldo * (1 + (pct / 100) * (percentualCdi / 100)));
+    const mov = movimento.get(d) ?? 0;
+    saldo += mov;
+    movimentado += mov;
+  }
+  const ganho = saldo - base - movimentado;
+  return { saldo, ganho, movimentado, rendido: toCents(leitura.rendido) + ganho };
 }
 
 /** Plano B quando o Banco Central não responde: CDI anual digitado, só dias úteis (seg–sex). */

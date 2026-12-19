@@ -171,6 +171,7 @@ create table if not exists public.cofrinho_config (
   casal_id       uuid not null unique references public.casais (id) on delete cascade,
   percentual_cdi numeric(6,2) not null default 130 check (percentual_cdi > 0 and percentual_cdi <= 500),
   cdi_anual      numeric(6,2) check (cdi_anual > 0 and cdi_anual <= 100),
+  contas_ids     uuid[],  -- contas que ficam no cofrinho; vazio = todas as contas do tipo "conta"
   criado_em      timestamptz not null default now()
 );
 

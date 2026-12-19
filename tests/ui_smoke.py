@@ -93,20 +93,31 @@ try:
         pg.locator("input[type=date]").fill(leitura_dia.isoformat())
         pg.get_by_role("button", name="Registrar leitura").last.click()
         expect(pg.get_by_text("Leitura registrada")).to_be_visible()
-        # estimativa esperada: dias úteis depois da leitura e antes de hoje
-        saldo0, fator, d = 162132, 1.0, leitura_dia + datetime.timedelta(days=1)
-        while d < hoje:
-            if d.weekday() < 5:
-                fator *= 1 + 0.0005 * 1.3
+        # estimativa esperada: rende o saldo dia a dia (dias úteis antes de hoje) e soma o que entrou e saiu
+        # da Conta conjunta no sistema depois da leitura (cartão e dinheiro ficam de fora)
+        dia = lambda n: hoje - datetime.timedelta(days=n)
+        mov = {dia(5): -25000, dia(3): -48090, dia(2): 10000, dia(0): -150000}
+        saldo, movimentado, d = 162132, 0, leitura_dia + datetime.timedelta(days=1)
+        while d <= hoje:
+            if d < hoje and d.weekday() < 5 and saldo > 0:
+                saldo = round(saldo * (1 + 0.0005 * 1.3))
+            saldo += mov.get(d, 0)
+            movimentado += mov.get(d, 0)
             d += datetime.timedelta(days=1)
-        ganho = round(saldo0 * fator) - saldo0
+        ganho = saldo - 162132 - movimentado
         esperado = f"{(1026 + ganho) / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
         expect(pg.locator(".hc-valor")).to_have_text("R$ 10,26")
         expect(pg.locator(".hc-est")).to_contain_text(f"hoje ≈ R$ {esperado}")
         passo(f"cofrinho: leitura R$ 10,26 e estimativa de hoje R$ {esperado}")
         expect(pg.get_by_text("Estimativa:")).to_be_visible()
+        expect(pg.get_by_text("já foi somado")).to_be_visible()
         expect(pg.get_by_text("Rendeu no total")).to_be_visible()
         pg.screenshot(path=str(CAP / "02c-cofrinho.png"))
+        pg.get_by_role("button", name="Ajustes").click()
+        expect(pg.get_by_label("Conta conjunta")).to_be_checked()
+        expect(pg.get_by_label("Cartão de crédito")).not_to_be_checked()
+        pg.screenshot(path=str(CAP / "02d-ajustes-cofrinho.png"))
+        passo("ajustes: só a conta conjunta fica no cofrinho por padrão")
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(CAP / "02b-inicio-cofrinho.png"))

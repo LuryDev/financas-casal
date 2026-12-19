@@ -5,6 +5,7 @@ import {
   saldoDivisao, situacaoRetirada, pendenciasPorPessoa, resumoMes, gastosPorCategoria,
   variacao, progressoMeta, agruparPorDia, dayLabel,
   estimarCofrinho, taxasPorCdiAnual, ganhoNoMes, ultimaLeitura, somarDias,
+  contasDoCofrinho, movimentoPorDia, saldoDasContas,
 } from '../js/logic.js';
 
 let n = 0;
@@ -176,6 +177,44 @@ t('estimar cofrinho: 130% do CDI sobre o saldo da leitura, só dias entre a leit
   assert.equal(e.rendido, 1000 + e.ganho);
   // leitura de hoje: nada a estimar
   assert.equal(estimarCofrinho(leitura, taxas, 130, '2026-12-14').ganho, 0);
+});
+
+t('estimativa acompanha o que entra e sai das contas do cofrinho', () => {
+  const leitura = { data: '2026-12-14', saldo: 1000, rendido: 10 };
+  const taxas = [{ data: '2026-12-15', pct: 0.05 }, { data: '2026-12-16', pct: 0.05 }];
+  const mov = new Map([['2026-12-14', 99999], ['2026-12-16', 50000], ['2026-12-17', -20000]]);
+  const e = estimarCofrinho(leitura, taxas, 130, '2026-12-18', mov);
+  // dia 14 já estava na leitura; dia 15 rende 1000; dia 16 rende o saldo e só depois soma o depósito
+  assert.equal(e.movimentado, 30000);
+  assert.equal(e.ganho, 130);
+  assert.equal(e.saldo, 100000 + 30000 + 130);
+  assert.equal(e.rendido, 1000 + 130);
+  // saldo zerado não rende (nem rende negativo)
+  const z = estimarCofrinho({ data: '2026-12-14', saldo: 0, rendido: 0 }, taxas, 130, '2026-12-18', new Map([['2026-12-15', -5000]]));
+  assert.equal(z.ganho, 0);
+});
+
+t('contas do cofrinho: escolhidas, ou só as do tipo conta; movimento por dia', () => {
+  const contas = [
+    { id: 'a', tipo: 'conta', saldo_inicial: 100, arquivada: false },
+    { id: 'b', tipo: 'cartao', saldo_inicial: 0, arquivada: false },
+    { id: 'c', tipo: 'dinheiro', saldo_inicial: 50, arquivada: false },
+    { id: 'd', tipo: 'conta', saldo_inicial: 0, arquivada: true },
+  ];
+  assert.deepEqual(contasDoCofrinho(contas, null).map((c) => c.id), ['a']);
+  assert.deepEqual(contasDoCofrinho(contas, { contas_ids: ['a', 'c', 'd'] }).map((c) => c.id), ['a', 'c']);
+  const dados = {
+    lancamentos: [
+      { conta_id: 'a', tipo: 'receita', valor: 10, data: '2026-12-15' },
+      { conta_id: 'a', tipo: 'despesa', valor: 4, data: '2026-12-15' },
+      { conta_id: 'b', tipo: 'despesa', valor: 99, data: '2026-12-15' },
+    ],
+    retiradas: [{ conta_id: 'a', valor_retirado: 20, data: '2026-12-16' }],
+    devolucoes: [{ conta_id: 'a', valor: 5, data: '2026-12-17' }],
+  };
+  const m = movimentoPorDia([contas[0]], dados);
+  assert.deepEqual([...m], [['2026-12-15', 600], ['2026-12-16', -2000], ['2026-12-17', 500]]);
+  assert.equal(saldoDasContas([contas[0]], dados), 10000 + 600 - 2000 + 500);
 });
 
 t('plano B pelo CDI anual pula fim de semana e não conta hoje', () => {

@@ -7,6 +7,7 @@ import {
 import {
   fmtBRL, fromCents, toCents, todayStr, dayLabel, monthKey, monthLabel,
   leiturasOrdenadas, ultimaLeitura, estimarCofrinho, taxasPorCdiAnual, ganhoNoMes, somarDias,
+  contasDoCofrinho, movimentoPorDia, saldoDasContas,
 } from './logic.js';
 import { E, gravar, excluir, curto, pessoa } from './estado.js';
 import { taxasCdi } from './cdi.js';
@@ -24,7 +25,8 @@ export async function estimativaAtual() {
   const cfg = E.cofrinho_config[0];
   const pct = Number(cfg?.percentual_cdi ?? 130);
   const hoje = todayStr();
-  if (hoje <= somarDias(l.data, 1)) return { ...estimarCofrinho(l, [], pct, hoje), fonte: 'leitura' };
+  const movimento = movimentoPorDia(contasDoCofrinho(E.contas, cfg), E);
+  if (hoje <= somarDias(l.data, 1)) return { ...estimarCofrinho(l, [], pct, hoje, movimento), fonte: 'leitura' };
   let taxas = await taxasCdi(l.data, hoje);
   let fonte = 'bcb';
   if (!taxas) {
@@ -32,7 +34,7 @@ export async function estimativaAtual() {
     taxas = taxasPorCdiAnual(Number(cfg.cdi_anual), l.data, hoje);
     fonte = 'manual';
   }
-  return { ...estimarCofrinho(l, taxas, pct, hoje), fonte };
+  return { ...estimarCofrinho(l, taxas, pct, hoje, movimento), fonte };
 }
 
 // ═════════════ Quadro na tela do saldo do casal ═════════════
@@ -80,6 +82,7 @@ export function folhaCofrinho() {
     const mesAtual = monthKey(todayStr());
     const mes = ganhoNoMes(ls, mesAtual);
     const nomeMes = monthLabel(mesAtual, false);
+    const nomesContas = contasDoCofrinho(E.contas, cfg).map((c) => c.nome).join(' e ') || 'nenhuma conta';
     const estValor = h('dd', {}, '…');
     const estNota = h('p', { class: 'mudo pequeno' }, 'Calculando a estimativa…');
 
@@ -105,7 +108,7 @@ export function folhaCofrinho() {
         ? 'Para calcular o rendimento do mês, registre mais uma leitura (ou uma do fim do mês passado).'
         : 'No mês, conta só a partir da primeira leitura dele: ainda não há leitura do mês anterior.') : null,
       estNota,
-      h('p', { class: 'explica' }, `O número certo é o do app do PagBank (leitura de ${minusculo(dayLabel(ult.data))}). A estimativa aplica ${String(pct).replace('.', ',')}% do CDI desde essa leitura e é só aproximada: depósitos novos, feriados e imposto não entram.`),
+      h('p', { class: 'explica' }, `O número certo é o do app do PagBank (leitura de ${minusculo(dayLabel(ult.data))}). A estimativa aplica ${String(pct).replace('.', ',')}% do CDI desde essa leitura e acompanha sozinha o que entra e sai de ${nomesContas} no sistema. É só aproximada: feriados e imposto não entram. Só registre outra leitura para conferir.`),
       h('h3', { class: 'sub' }, 'Leituras'),
       h('ul', { class: 'razao' }, historico),
       rodape(ajustes, botaoSalvar('Registrar leitura', () => folhaLeitura(null, pintar))));
@@ -119,9 +122,10 @@ export function folhaCofrinho() {
       }
       estValor.textContent = fmtBRL(r.rendido);
       const origem = { bcb: 'CDI do Banco Central', manual: 'CDI anual que vocês informaram (o Banco Central não respondeu)', leitura: 'a própria leitura de hoje' }[r.fonte];
+      const mov = r.movimentado ? ` O que entrou e saiu das contas do cofrinho no sistema desde a leitura (${sinal(r.movimentado)}) já foi somado.` : '';
       estNota.textContent = r.fonte === 'leitura'
-        ? 'A leitura é de hoje, então não há o que estimar ainda.'
-        : `Estimativa: ${sinal(r.ganho)} desde a leitura, usando ${origem}. Guardado estimado: ${fmtBRL(r.saldo)}.`;
+        ? `A leitura é de hoje, então ainda não há rendimento a estimar.${mov}`
+        : `Estimativa: ${sinal(r.ganho)} de rendimento desde a leitura, usando ${origem}.${mov} Guardado estimado: ${fmtBRL(r.saldo)}.`;
     });
   }
   pintar();
@@ -130,7 +134,8 @@ export function folhaCofrinho() {
 
 // ═════════════ Registrar (ou corrigir) uma leitura ═════════════
 export function folhaLeitura(item = null, aoSalvar) {
-  const saldo = campoDinheiro(item ? toCents(item.saldo) : 0);
+  const doSistema = Math.max(0, saldoDasContas(contasDoCofrinho(E.contas, E.cofrinho_config[0]), E));
+  const saldo = campoDinheiro(item ? toCents(item.saldo) : doSistema);
   const rendido = campoDinheiro(item ? toCents(item.rendido) : 0);
   const data = h('input', { type: 'date', value: item?.data ?? todayStr(), max: todayStr() });
   const corpo = h('div', { class: 'form' });
@@ -157,7 +162,7 @@ export function folhaLeitura(item = null, aoSalvar) {
   }, icone('lixo', 18), 'Excluir') : null;
   corpo.append(
     h('p', { class: 'explica' }, 'No app do PagBank, abra o objetivo do cofrinho e copie os dois valores da tela.'),
-    campo('Dinheiro guardado', saldo.el, 'O valor grande, em “Dinheiro guardado no objetivo”.'),
+    campo('Dinheiro guardado', saldo.el, item ? 'O valor grande, em “Dinheiro guardado no objetivo”.' : `Já veio preenchido com o saldo que o sistema tem (${fmtBRL(doSistema)}). Se o app mostrar outro valor, corrija.`),
     campo('Rendeu até o momento', rendido.el, 'O valor em verde, em “rendeu + R$ …”.'),
     campo('Data da leitura', data),
     rodape(apagar, salvar));
@@ -172,6 +177,10 @@ export function folhaAjustes(aoSalvar) {
   pct.setAttribute('inputmode', 'decimal');
   const cdi = textoCurto(cfg?.cdi_anual != null ? String(cfg.cdi_anual).replace('.', ',') : '', 'Ex.: 14,9', 6);
   cdi.setAttribute('inputmode', 'decimal');
+  const ativas = E.contas.filter((c) => !c.arquivada);
+  const marcadas = new Set(contasDoCofrinho(E.contas, cfg).map((c) => c.id));
+  const caixas = ativas.map((c) => h('label', { class: 'marcar' },
+    h('input', { type: 'checkbox', value: c.id, checked: marcadas.has(c.id) }), h('span', {}, c.nome)));
   const corpo = h('div', { class: 'form' });
   const f = folha('Ajustes do cofrinho', corpo);
   const salvar = botaoSalvar('Salvar', () => comBotao(salvar, async () => {
@@ -179,12 +188,17 @@ export function folhaAjustes(aoSalvar) {
     if (!(p > 0 && p <= 500)) invalido('Digite a % do CDI, por exemplo 130.');
     const c = cdi.value.trim() === '' ? null : numero(cdi.value);
     if (c !== null && !(c > 0 && c <= 100)) invalido('O CDI anual precisa estar entre 0 e 100.');
-    await gravar('cofrinho_config', { percentual_cdi: p, cdi_anual: c }, cfg?.id ?? null);
+    const ids = caixas.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
+    if (!ids.length) invalido('Marque pelo menos uma conta que fica no cofrinho.');
+    await gravar('cofrinho_config', { percentual_cdi: p, cdi_anual: c, contas_ids: ids }, cfg?.id ?? null);
     aviso('Ajustes salvos');
     f.fechar();
     aoSalvar?.();
   }));
   corpo.append(
+    h('div', { class: 'campo' }, h('span', { class: 'campo-rotulo' }, 'Contas que ficam no cofrinho'),
+      h('div', { class: 'marcas' }, caixas),
+      h('span', { class: 'campo-dica' }, 'O que entra e sai dessas contas no sistema é somado sozinho na estimativa. Cartão de crédito e dinheiro vivo não costumam ficar no cofrinho.')),
     campo('Quanto o cofrinho rende do CDI (%)', pct, 'No seu app aparece “Rendendo 130% do CDI”.'),
     campo('CDI anual (opcional)', cdi, 'Plano B: só é usado se o Banco Central não responder. Em geral pode deixar em branco.'),
     rodape(salvar));

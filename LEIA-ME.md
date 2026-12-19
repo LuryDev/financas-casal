@@ -49,10 +49,12 @@ python3 tests/ui_smoke.py      # percorre o app num Chrome sem tela, com banco f
 O PagBank não tem uma forma oficial e gratuita de o sistema ler a conta sozinho, então o app funciona assim:
 
 - **Leitura real:** de vez em quando, abra o objetivo do cofrinho no app do PagBank e registre no sistema dois números: o dinheiro guardado e o "rendeu até o momento" (Início → quadro "Cofrinho" no saldo do casal → Registrar leitura).
-- **Estimativa:** entre uma leitura e outra, o sistema estima o rendimento de hoje aplicando 130% do CDI (ajustável em Ajustes) sobre o saldo da última leitura. O CDI diário vem do Banco Central pelo serviço `api/cdi.js` (função da Vercel).
-- A estimativa é aproximada: depósitos novos, feriados e imposto não entram. O número certo é sempre o da leitura.
+- **Estimativa automática:** entre uma leitura e outra, o sistema rende o saldo dia a dia com 130% do CDI (ajustável em Ajustes). O CDI diário vem do Banco Central pelo serviço `api/cdi.js` (função da Vercel).
+- **O saldo vem do próprio sistema:** tudo que entra e sai das contas do cofrinho depois da última leitura (receitas, despesas, retiradas e devoluções) é somado sozinho, então você não precisa corrigir nada a cada depósito ou retirada. Por padrão só a "Conta conjunta" conta; cartão de crédito e dinheiro ficam de fora. Em Ajustes dá para escolher quais contas ficam no cofrinho.
+- Ao registrar uma leitura nova, o campo "guardado" já vem preenchido com o saldo do sistema; ajuste só se o PagBank mostrar outro valor.
+- A estimativa é aproximada: feriados e imposto não entram. O número certo é sempre o da leitura, então registre uma de vez em quando só para conferir.
 - Se o Banco Central não responder, dá para informar o CDI anual em Ajustes e a estimativa continua.
-- Tabelas novas no banco: `rendimentos` (leituras) e `cofrinho_config` (% do CDI e CDI anual). Já estão em `supabase/schema.sql`.
+- Tabelas no banco: `rendimentos` (leituras) e `cofrinho_config` (% do CDI, CDI anual e contas do cofrinho). Já estão em `supabase/schema.sql`.
 
 ## Visual
 
