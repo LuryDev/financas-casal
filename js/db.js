@@ -29,13 +29,13 @@ export async function trocarSenha(nova) {
 }
 
 /** Lê uma tabela inteira, paginando de 1000 em 1000. */
-export async function lerTudo(tabela, colunaOrdem = 'criado_em', crescente = true) {
+export async function lerTudo(tabela, colunaOrdem = 'criado_em', crescente = true, desempate = 'id') {
   const linhas = [];
   for (let de = 0; ; de += PAGINA) {
     const { data, error } = await sb
       .from(tabela).select('*')
       .order(colunaOrdem, { ascending: crescente })
-      .order('id')
+      .order(desempate)
       .range(de, de + PAGINA - 1);
     if (error) throw error;
     linhas.push(...data);

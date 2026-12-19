@@ -70,6 +70,8 @@ export function createClient() {
         }
         return { data: null, error: null };
       }
+      // como o Postgres de verdade: ordenar por coluna que não existe é erro
+      for (const [c] of ord) if (linhas.length && !(c in linhas[0])) return { data: null, error: { message: `column ${nome}.${c} does not exist` } };
       let r = linhas.filter(casa);
       for (const [c, asc] of [...ord].reverse()) r = [...r].sort((a, b) => (String(a[c]) < String(b[c]) ? -1 : 1) * (asc ? 1 : -1));
       if (faixa) r = r.slice(faixa[0], faixa[1] + 1);

@@ -22,7 +22,7 @@ export const conta = (id) => E.contas.find((c) => c.id === id);
 
 export async function carregarTudo(userId) {
   const [membros, casais, ...resto] = await Promise.all([
-    db.lerTudo('membros', 'nome'),
+    db.lerTudo('membros', 'nome', true, 'user_id'),
     db.lerTudo('casais', 'criado_em'),
     ...TABELAS.map((t) => db.lerTudo(t, 'criado_em')),
   ]);
