@@ -152,6 +152,21 @@ export function progressoMeta(meta, aportes) {
   return { juntado, alvo, falta: Math.max(0, alvo - juntado), pct: alvo ? Math.max(0, Math.min(100, (juntado / alvo) * 100)) : 0, completa: juntado >= alvo };
 }
 
+/**
+ * Dinheiro das metas: cada real guardado pertence a UMA meta só.
+ * saldo = o que o sistema tem nas contas do cofrinho; atribuido = soma dos aportes de todas as metas.
+ */
+export function dinheiroDasMetas(saldo, aportes) {
+  const atribuido = aportes.reduce((s, a) => s + toCents(a.valor), 0);
+  const livre = Math.max(0, saldo) - atribuido;
+  return { saldo: Math.max(0, saldo), atribuido, livre };
+}
+
+/** Metas já batidas que esta pessoa ainda não viu comemorar. */
+export function conquistasNovas(metas, aportes, userId) {
+  return metas.filter((m) => progressoMeta(m, aportes).completa && !(m.vistas_por ?? []).includes(userId));
+}
+
 /** Agrupa lançamentos por dia, mais recente primeiro. */
 export function agruparPorDia(itens) {
   const mapa = new Map();

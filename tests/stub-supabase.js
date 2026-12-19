@@ -34,10 +34,14 @@ const db = {
   ],
   devolucoes: [{ id: 'd1', casal_id: C, retirada_id: 'r1', conta_id: 'ct1', valor: 100, data: dia(2), criado_em: '2026-12-07T10:00:00Z' }],
   acertos: [], metas: [
-    { id: 'm1', casal_id: C, nome: 'Viagem de fim de ano', valor_alvo: 5000, prazo: '2027-11-30', cor: '#FFC62E', criado_em: '2026-12-08T10:00:00Z' },
+    { id: 'm1', casal_id: C, nome: 'Viagem de fim de ano', valor_alvo: 5000, prazo: '2027-11-30', cor: '#FFC62E', vistas_por: [], criado_em: '2026-12-08T10:00:00Z' },
+    { id: 'm2', casal_id: C, nome: 'Reserva de emergência', valor_alvo: 300, prazo: null, cor: '#6B3FD0', vistas_por: [], criado_em: '2026-12-08T10:30:00Z' },
   ],
   rendimentos: [], cofrinho_config: [],
-  aportes: [{ id: 'a1', casal_id: C, meta_id: 'm1', pessoa_id: L, valor: 1250, data: dia(4), criado_em: '2026-12-08T11:00:00Z' }],
+  aportes: [
+    { id: 'a1', casal_id: C, meta_id: 'm1', pessoa_id: L, valor: 1250, data: dia(4), criado_em: '2026-12-08T11:00:00Z' },
+    { id: 'a2', casal_id: C, meta_id: 'm2', pessoa_id: L, valor: 300, data: dia(4), criado_em: '2026-12-08T11:30:00Z' },
+  ],
 };
 
 const senhas = { 'luiz@casal.app': ['senha-teste-1', L], 'manuela@casal.app': ['senha-teste-2', M] };

@@ -91,9 +91,9 @@ export function inicio() {
     metas.length
       ? h('ul', { class: 'mini-metas' }, metas.map((m, n) => {
         const p = progressoMeta(m, E.aportes);
-        return h('li', {},
+        return h('li', { class: p.completa ? 'meta-ok' : '' },
           h('div', { class: 'cat-linha' }, h('span', {}, m.nome), h('span', { class: 'cat-valor' }, `${Math.round(p.pct)}%`)),
-          h('div', { class: 'barra' }, h('i', { style: { width: `${p.pct}%`, '--cor': m.cor, ...i(n) } })));
+          h('div', { class: 'barra' }, h('i', { style: { width: `${p.pct}%`, '--cor': p.completa ? 'var(--pos)' : m.cor, ...i(n) } })));
       }))
       : h('p', { class: 'mudo' }, 'Sem metas ainda. Criem uma para juntar dinheiro juntos.'));
 

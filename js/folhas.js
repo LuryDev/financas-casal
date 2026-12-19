@@ -4,6 +4,7 @@ import {
 } from './ui.js';
 import {
   fmtBRL, fromCents, toCents, todayStr, parteDaOutra, situacaoRetirada, progressoMeta, saldoDivisao, dayLabel,
+  dinheiroDasMetas, contasDoCofrinho, saldoDasContas,
 } from './logic.js';
 import { E, gravar, excluir, pessoa, outra, curto, conta } from './estado.js';
 
@@ -310,7 +311,15 @@ export function folhaMeta(item = null) {
   return f;
 }
 
+/** Quanto o sistema tem guardado, quanto já tem dono (alguma meta) e quanto está livre. */
+export function dinheiroLivre() {
+  const saldo = saldoDasContas(contasDoCofrinho(E.contas, E.cofrinho_config[0]), E);
+  return dinheiroDasMetas(saldo, E.aportes);
+}
+
 export function folhaAporte(meta) {
+  const p0 = progressoMeta(meta, E.aportes);
+  const din = dinheiroLivre();
   const valor = campoDinheiro(0);
   const quem = fichas(opcoesPessoas(), E.eu.user_id, null, { nome: 'Quem guardou' });
   const data = h('input', { type: 'date', value: todayStr() });
@@ -320,11 +329,23 @@ export function folhaAporte(meta) {
   const salvar = botaoSalvar('Confirmar', () => comBotao(salvar, async () => {
     if (!valor.valor()) invalido('Digite o valor.');
     const sinal = Number(modo.valor());
+    const cent = valor.valor();
+    if (sinal > 0) {
+      if (cent > p0.falta) invalido(`Esta meta só precisa de mais ${fmtBRL(p0.falta)}.`);
+      if (cent > din.livre) invalido(din.livre > 0
+        ? `Só tem ${fmtBRL(din.livre)} livre. O resto do dinheiro já é de outra meta.`
+        : 'Não tem dinheiro livre: tudo que está guardado já pertence a alguma meta.');
+    } else if (cent > p0.juntado) invalido(`Esta meta só tem ${fmtBRL(p0.juntado)} guardados.`);
     await gravar('aportes', { meta_id: meta.id, pessoa_id: quem.valor(), valor: fromCents(valor.valor()) * sinal, data: data.value || todayStr() });
     aviso(sinal > 0 ? 'Valor guardado na meta' : 'Valor retirado da meta');
     f.fechar();
   }));
-  corpo.append(campo('Tipo', modo.el), campo('Valor', valor.el), campo('Quem', quem.el), campo('Data', data), rodape(salvar));
+  corpo.append(
+    h('dl', { class: 'resumo dois' },
+      h('div', {}, h('dt', {}, 'Desta meta'), h('dd', {}, fmtBRL(p0.juntado))),
+      h('div', { class: din.livre > 0 ? 'ok' : '' }, h('dt', {}, 'Livre para metas'), h('dd', {}, fmtBRL(Math.max(0, din.livre))))),
+    h('p', { class: 'mudo pequeno' }, 'O dinheiro de uma meta é só dela: o que já foi para outra meta não entra aqui.'),
+    campo('Tipo', modo.el), campo('Valor', valor.el), campo('Quem', quem.el), campo('Data', data), rodape(salvar));
   return f;
 }
 

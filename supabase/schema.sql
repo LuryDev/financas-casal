@@ -135,8 +135,10 @@ create table if not exists public.metas (
   valor_alvo  numeric(12,2) not null check (valor_alvo > 0),
   prazo       date,
   cor         text not null default '#FFC62E',
+  vistas_por  uuid[] not null default '{}',   -- quem já viu a comemoração da meta batida
   criado_em   timestamptz not null default now()
 );
+alter table public.metas add column if not exists vistas_por uuid[] not null default '{}';
 create index if not exists metas_casal_idx on public.metas (casal_id);
 
 create table if not exists public.aportes (

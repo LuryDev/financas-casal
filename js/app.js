@@ -2,6 +2,7 @@ import { PESSOAS_LOGIN } from './config.js';
 import * as db from './db.js';
 import { h, icone } from './ui.js';
 import { E, carregarTudo, recarregar } from './estado.js';
+import { verificarConquistas } from './conquista.js';
 import { inicio } from './views/inicio.js';
 import { lancamentos } from './views/lancamentos.js';
 import { acerto } from './views/acerto.js';
@@ -121,9 +122,10 @@ async function abrirApp(raiz, userId) {
     if (animar) window.scrollTo({ top: 0 }); else window.scrollTo({ top: y });
   }
 
-  E.aoMudar = () => desenhar(false);
+  E.aoMudar = () => { desenhar(false); verificarConquistas(); };
   window.addEventListener('hashchange', () => desenhar(true));
   desenhar(true);
+  verificarConquistas();
 
   // Quando voltar para o app, busca o que o outro lançou.
   let ultima = Date.now();

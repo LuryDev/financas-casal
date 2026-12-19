@@ -386,3 +386,40 @@ input.dinheiro { font: 700 34px var(--titulo); letter-spacing: -0.02em; min-heig
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* meta batida: verde e travada */
+.meta.completa { background: #e8f3ec; border: 1.5px solid var(--pos); cursor: default; }
+.meta.completa:hover { transform: none; border-color: var(--pos); }
+.meta.completa .meta-texto b, .meta.completa .anel b { color: var(--pos); }
+.mini-metas li.meta-ok .cat-valor { color: var(--pos); }
+
+/* ───────── comemoração ───────── */
+.conquista { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: rgba(31, 16, 56, 0.94); overflow: hidden; animation: conq-entra 0.35s var(--curva) both; }
+.conquista.saindo { opacity: 0; transition: opacity 0.2s; }
+.conq-miolo { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 420px; text-align: center; color: #f1ecfa; }
+.conq-bichos { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 10px; }
+.conq-bicho { width: 84px; flex: none; }
+.conq-bicho svg { width: 100%; height: auto; }
+.conq-esq { animation: conq-sobe 0.7s 0.35s var(--curva) both; }
+.conq-dir { animation: conq-sobe 0.7s 0.5s var(--curva) both; }
+.conq-aro { stroke-dasharray: 327; stroke-dashoffset: 0; animation: conq-aro 0.9s 0.15s var(--curva) both; }
+.conq-ok { stroke-dasharray: 90; stroke-dashoffset: 0; animation: conq-ok 0.5s 0.8s var(--curva) both; }
+.conq-miolo h2 { font: 700 clamp(28px, 8vw, 38px)/1.05 var(--titulo); color: #ffc62e; animation: conq-sobe 0.6s 0.7s var(--curva) both; }
+.conq-meta { font: 650 clamp(20px, 5.5vw, 24px) var(--titulo); animation: conq-sobe 0.6s 0.85s var(--curva) both; }
+.conq-valor { color: #c9bde6; animation: conq-sobe 0.6s 0.95s var(--curva) both; }
+.conq-miolo .btn { margin-top: 18px; animation: conq-sobe 0.6s 1.1s var(--curva) both; }
+.conq-confetes { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.confete { position: absolute; top: -20px; left: var(--x); width: var(--larg); height: calc(var(--larg) * 1.7); background: var(--cor); animation: confete var(--dur) var(--atraso) linear infinite; }
+.confete:nth-child(3n) { border-radius: 50%; height: var(--larg); }
+@keyframes conq-entra { from { opacity: 0; } }
+@keyframes conq-sobe { from { opacity: 0; transform: translateY(22px); } }
+@keyframes conq-aro { from { stroke-dashoffset: 327; } }
+@keyframes conq-ok { from { stroke-dashoffset: 90; } }
+@keyframes confete {
+  from { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; }
+  to { transform: translate3d(var(--lado), 110vh, 0) rotate(var(--giro)); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conquista, .conq-esq, .conq-dir, .conq-aro, .conq-ok, .conq-miolo h2, .conq-meta, .conq-valor, .conq-miolo .btn { animation: none; }
+  .conq-confetes { display: none; }
+}

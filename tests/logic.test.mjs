@@ -5,7 +5,7 @@ import {
   saldoDivisao, situacaoRetirada, pendenciasPorPessoa, resumoMes, gastosPorCategoria,
   variacao, progressoMeta, agruparPorDia, dayLabel,
   estimarCofrinho, taxasPorCdiAnual, ganhoNoMes, ultimaLeitura, somarDias,
-  contasDoCofrinho, movimentoPorDia, saldoDasContas,
+  contasDoCofrinho, movimentoPorDia, saldoDasContas, dinheiroDasMetas, conquistasNovas,
 } from '../js/logic.js';
 
 let n = 0;
@@ -215,6 +215,27 @@ t('contas do cofrinho: escolhidas, ou só as do tipo conta; movimento por dia', 
   const m = movimentoPorDia([contas[0]], dados);
   assert.deepEqual([...m], [['2026-12-15', 600], ['2026-12-16', -2000], ['2026-12-17', 500]]);
   assert.equal(saldoDasContas([contas[0]], dados), 10000 + 600 - 2000 + 500);
+});
+
+t('dinheiro das metas: cada real tem uma meta só', () => {
+  const aportes = [{ meta_id: 'a', valor: 1000 }, { meta_id: 'b', valor: 621.32 }];
+  const d = dinheiroDasMetas(162132, aportes);
+  assert.equal(d.atribuido, 162132);
+  assert.equal(d.livre, 0);
+  assert.equal(dinheiroDasMetas(100000, aportes).livre, -62132); // saldo caiu abaixo do que está nas metas
+  assert.equal(dinheiroDasMetas(-500, []).saldo, 0);
+});
+
+t('conquistas novas: meta batida que a pessoa ainda não viu', () => {
+  const metas = [
+    { id: 'a', valor_alvo: 1000, vistas_por: [] },
+    { id: 'b', valor_alvo: 2000, vistas_por: [] },
+    { id: 'c', valor_alvo: 100, vistas_por: ['u1'] },
+    { id: 'd', valor_alvo: 50 },
+  ];
+  const aportes = [{ meta_id: 'a', valor: 1000 }, { meta_id: 'b', valor: 621.32 }, { meta_id: 'c', valor: 100 }, { meta_id: 'd', valor: 50 }];
+  assert.deepEqual(conquistasNovas(metas, aportes, 'u1').map((m) => m.id), ['a', 'd']);
+  assert.deepEqual(conquistasNovas(metas, aportes, 'u2').map((m) => m.id), ['a', 'c', 'd']);
 });
 
 t('plano B pelo CDI anual pula fim de semana e não conta hoje', () => {

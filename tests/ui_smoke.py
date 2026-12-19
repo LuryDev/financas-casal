@@ -76,6 +76,16 @@ try:
         expect(pg.get_by_text("Saldo do casal")).to_be_visible()
         passo("login do Luiz entra no app")
 
+        # ── comemoração: a meta "Reserva" já estava batida e ele ainda não viu
+        expect(pg.get_by_role("dialog")).to_be_visible()
+        expect(pg.get_by_text("Parabéns pela conquista!")).to_be_visible()
+        expect(pg.locator(".conq-meta")).to_have_text("Reserva de emergência")
+        pg.wait_for_timeout(1800)
+        pg.screenshot(path=str(CAP / "01b-conquista.png"))
+        pg.get_by_role("button", name="Continuar").click()
+        expect(pg.get_by_role("dialog")).to_have_count(0)
+        passo("meta batida comemora no primeiro acesso")
+
         # saldo: contas 3000+0+150, +6200 -480,90 -1500 (ct1), -162 (ct2), -250+100 retirada
         # ct1 = 3000 + 6200 - 480.90 - 1500 - 250 + 100 = 7069.10 ; ct2 = -162 ; ct3 = 150 -> 7057.10
         pg.wait_for_timeout(1300)
@@ -205,14 +215,44 @@ try:
         expect(pg.get_by_text("Viagem de fim de ano")).to_be_visible()
         pg.wait_for_timeout(1300)
         pg.screenshot(path=str(CAP / "07-metas.png"), full_page=True)
+        # meta batida: verde e sem clique
+        batida = pg.locator(".meta.completa")
+        expect(batida).to_have_count(1)
+        expect(batida).to_contain_text("Reserva de emergência")
+        assert batida.evaluate("e => e.tagName") == "DIV", "meta batida não pode ser botão"
+        batida.click(force=True)
+        expect(pg.get_by_role("button", name="Guardar valor")).to_have_count(0)
+        passo("meta batida fica verde e não abre")
         pg.get_by_role("button", name="Viagem de fim de ano").click()
         pg.get_by_role("button", name="Guardar valor").click()
+        # dinheiro de uma meta é só dela: não dá para guardar mais do que está livre nem mais do que falta
+        digitar(pg.locator("input.dinheiro"), "99999999")
+        pg.get_by_role("button", name="Confirmar").click()
+        expect(pg.get_by_text("Esta meta só precisa de mais")).to_be_visible()
         digitar(pg.locator("input.dinheiro"), "75000")
         pg.get_by_role("button", name="Confirmar").click()
         expect(pg.get_by_text("Valor guardado na meta")).to_be_visible()
         pg.wait_for_timeout(500)
         expect(pg.get_by_text("R$ 2.000,00", exact=True).first).to_be_visible()
         passo("aporte na meta soma ao progresso")
+
+        pg.wait_for_timeout(600)
+        # meta nova batida com o app aberto: comemora na hora
+        pg.locator(".topo-pagina").get_by_role("button", name="Nova meta").click()
+        pg.get_by_placeholder("Ex.: viagem de fim de ano").fill("Cinema")
+        digitar(pg.locator("input.dinheiro"), "10000")
+        pg.get_by_role("button", name="Criar meta").click()
+        expect(pg.get_by_text("Meta criada")).to_be_visible()
+        pg.get_by_role("button", name="Cinema").click()
+        pg.get_by_role("button", name="Guardar valor").click()
+        digitar(pg.locator("input.dinheiro"), "10000")
+        pg.get_by_role("button", name="Confirmar").click()
+        expect(pg.get_by_role("dialog").filter(has_text="Parabéns pela conquista!")).to_be_visible()
+        expect(pg.locator(".conq-meta")).to_have_text("Cinema")
+        pg.get_by_role("button", name="Continuar").click()
+        expect(pg.locator(".meta.completa")).to_have_count(2)
+        pg.screenshot(path=str(CAP / "07b-metas-verdes.png"), full_page=True)
+        passo("meta batida com o app aberto comemora na hora")
 
         # ── mais
         pg.get_by_role("button", name="Mais").click()

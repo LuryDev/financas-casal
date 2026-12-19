@@ -56,6 +56,11 @@ O PagBank não tem uma forma oficial e gratuita de o sistema ler a conta sozinho
 - Se o Banco Central não responder, dá para informar o CDI anual em Ajustes e a estimativa continua.
 - Tabelas no banco: `rendimentos` (leituras) e `cofrinho_config` (% do CDI, CDI anual e contas do cofrinho). Já estão em `supabase/schema.sql`.
 
+## Metas
+
+- **Dinheiro exclusivo:** cada real guardado pertence a uma meta só. O sistema compara o saldo das contas do cofrinho com o que já foi guardado em todas as metas e só deixa guardar o que está "livre" (e no máximo o que falta para a meta). A tela Metas mostra "nas metas" e "livre".
+- **Meta batida:** fica verde, não abre mais e comemora com uma animação de parabéns. A comemoração aparece uma vez para cada pessoa do casal: no primeiro acesso depois da conquista, ou na hora, se o app já estiver aberto. Quem já viu fica registrado em `metas.vistas_por`.
+
 ## Visual
 
 Roxo-noite e amarelo, com morcegos e raposas desenhados à mão em SVG (`js/bichos.js`, nada de pacote de ilustrações).
@@ -69,6 +74,7 @@ index.html            página única
 css/estilo.css        visual (paleta nas variáveis do topo)
 js/bichos.js          morcegos e raposas em SVG
 js/cofrinho.js        rendimento do cofrinho (leituras e estimativa)
+js/conquista.js       animação de parabéns de meta batida
 js/cdi.js             busca o CDI diário em /api/cdi
 api/cdi.js            função da Vercel que lê o CDI no Banco Central
 js/logic.js           regras (tudo em centavos)
