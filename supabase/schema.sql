@@ -20,7 +20,12 @@ create table if not exists public.membros (
 create index if not exists membros_casal_idx on public.membros (casal_id);
 
 -- Devolve o casal da pessoa logada. security definer evita recursão na RLS.
-create or replace function public.meu_casal()
+-- Fica no schema "private" para não aparecer como endpoint público da API.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.meu_casal()
 returns uuid
 language sql
 stable
@@ -29,8 +34,8 @@ set search_path = ''
 as $$
   select casal_id from public.membros where user_id = (select auth.uid())
 $$;
-revoke all on function public.meu_casal() from public, anon;
-grant execute on function public.meu_casal() to authenticated;
+revoke all on function private.meu_casal() from public, anon;
+grant execute on function private.meu_casal() to authenticated;
 
 -- ───────────── Contas e categorias ─────────────
 create table if not exists public.contas (
@@ -161,17 +166,17 @@ alter table public.aportes     enable row level security;
 
 drop policy if exists casal_ver on public.casais;
 create policy casal_ver on public.casais for select to authenticated
-  using (id = (select public.meu_casal()));
+  using (id = (select private.meu_casal()));
 
 drop policy if exists membros_ver on public.membros;
 create policy membros_ver on public.membros for select to authenticated
-  using (casal_id = (select public.meu_casal()));
+  using (casal_id = (select private.meu_casal()));
 
 -- Cada pessoa só pode mudar o próprio nome/cor.
 drop policy if exists membros_editar_o_proprio on public.membros;
 create policy membros_editar_o_proprio on public.membros for update to authenticated
   using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()) and casal_id = (select public.meu_casal()));
+  with check (user_id = (select auth.uid()) and casal_id = (select private.meu_casal()));
 
 do $$
 declare t text;
@@ -181,11 +186,19 @@ begin
     execute format('drop policy if exists %I on public.%I', t || '_casal', t);
     execute format(
       'create policy %I on public.%I for all to authenticated
-         using (casal_id = (select public.meu_casal()))
-         with check (casal_id = (select public.meu_casal()))',
+         using (casal_id = (select private.meu_casal()))
+         with check (casal_id = (select private.meu_casal()))',
       t || '_casal', t);
   end loop;
 end $$;
 
+-- Permissões das tabelas (a RLS acima decide quais linhas cada pessoa enxerga).
 -- Visitante sem login não enxerga nada.
 revoke all on all tables in schema public from anon;
+grant usage on schema public to authenticated;
+grant select on public.casais, public.membros to authenticated;
+grant update (nome, cor) on public.membros to authenticated;
+grant select, insert, update, delete on
+  public.contas, public.categorias, public.lancamentos, public.retiradas,
+  public.devolucoes, public.acertos, public.metas, public.aportes
+  to authenticated;
